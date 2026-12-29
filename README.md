@@ -22,18 +22,18 @@
 
 ## About The Project
 
-`review-pilot` is a comprehensive AI-powered GitHub Action that surpasses GitHub Copilot's review capabilities. Using advanced chain-of-thought reasoning, it systematically analyzes pull requests across security, performance, maintainability, and correctness dimensions like a battle-tested principal engineer.
+`review-pilot` is a GitHub Action that reviews pull requests with Google Gemini. It checks changes for security, performance, maintainability, and correctness.
 
-**Why review-pilot beats GitHub Copilot?**
+**What it does**
 
-- **Can Actually Approve PRs**: Unlike Copilot, review-pilot can approve clean code for merge
+- **Can Approve PRs**: Can approve clean code for merge
 - **Systematic Analysis**: Uses 5-step chain-of-thought reasoning for comprehensive coverage
 - **Multi-dimensional Review**: Security, performance, correctness, maintainability, and best practices
 - **Self-consistency Checks**: Built-in verification to prevent incorrect feedback
 - **Production-focused**: Issues that actually matter, not just style preferences
 - **Advanced Prompting**: Leverages cutting-edge LLM reasoning techniques
 
-Powered by Google's Gemini 2.5 Flash with 80% more comprehensive analysis than standard tools, review-pilot combines the wisdom of a principal engineer with systematic AI reasoning.
+The Gemini model is configurable through the `model` input.
 
 ---
 
@@ -146,7 +146,7 @@ that's 10k queries instead of 1.
 **Advanced Capabilities:**
 - **Self-Consistency Verification**: Multi-path reasoning with accuracy validation
 - **Contextual Understanding**: Full file context for understanding, patch-only analysis for comments
-- **Approval Authority**: Can approve clean PRs for merge (unlike GitHub Copilot)
+- **Approval Authority**: Can approve clean PRs for merge
 - **Systematic Reasoning**: No speculation - only issues definitively identified through structured analysis
 
 review-pilot combines comprehensive coverage with surgical precision, catching issues that matter while avoiding noise.
