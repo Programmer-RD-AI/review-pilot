@@ -10,17 +10,17 @@
 <img src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&amp;logo=github-actions&amp;logoColor=white" alt=""></p>
 </div>
 <hr>
-<h2 id="about-the-project" class="tsd-anchor-link">About The Project<a href="#about-the-project" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2><p><code>review-pilot</code> is a comprehensive AI-powered GitHub Action that surpasses GitHub Copilot's review capabilities. Using advanced chain-of-thought reasoning, it systematically analyzes pull requests across security, performance, maintainability, and correctness dimensions like a battle-tested principal engineer.</p>
-<p><strong>Why review-pilot beats GitHub Copilot?</strong></p>
+<h2 id="about-the-project" class="tsd-anchor-link">About The Project<a href="#about-the-project" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2><p><code>review-pilot</code> is a GitHub Action that reviews pull requests with Google Gemini. It checks changes for security, performance, maintainability, and correctness.</p>
+<p><strong>What it does</strong></p>
 <ul>
-<li><strong>Can Actually Approve PRs</strong>: Unlike Copilot, review-pilot can approve clean code for merge</li>
+<li><strong>Can Approve PRs</strong>: Can approve clean code for merge</li>
 <li><strong>Systematic Analysis</strong>: Uses 5-step chain-of-thought reasoning for comprehensive coverage</li>
 <li><strong>Multi-dimensional Review</strong>: Security, performance, correctness, maintainability, and best practices</li>
 <li><strong>Self-consistency Checks</strong>: Built-in verification to prevent incorrect feedback</li>
 <li><strong>Production-focused</strong>: Issues that actually matter, not just style preferences</li>
 <li><strong>Advanced Prompting</strong>: Leverages cutting-edge LLM reasoning techniques</li>
 </ul>
-<p>Powered by Google's Gemini 2.5 Flash with 80% more comprehensive analysis than standard tools, review-pilot combines the wisdom of a principal engineer with systematic AI reasoning.</p>
+<p>The Gemini model is configurable through the <code>model</code> input.</p>
 <hr>
 <h2 id="installation" class="tsd-anchor-link">Installation<a href="#installation" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2><p>Add review-pilot to your GitHub workflow:</p>
 <pre><code class="yaml"><span class="hl-0"># .github/workflows/review.yml</span><br/><span class="hl-1">name</span><span class="hl-2">: </span><span class="hl-3">AI Code Review</span><br/><span class="hl-4">on</span><span class="hl-2">:</span><br/><span class="hl-2">  </span><span class="hl-1">pull_request</span><span class="hl-2">:</span><br/><span class="hl-2">    </span><span class="hl-1">types</span><span class="hl-2">: [</span><span class="hl-3">opened</span><span class="hl-2">, </span><span class="hl-3">synchronize</span><span class="hl-2">]</span><br/><br/><span class="hl-1">jobs</span><span class="hl-2">:</span><br/><span class="hl-2">  </span><span class="hl-1">review</span><span class="hl-2">:</span><br/><span class="hl-2">    </span><span class="hl-1">runs-on</span><span class="hl-2">: </span><span class="hl-3">ubuntu-latest</span><br/><span class="hl-2">    </span><span class="hl-1">permissions</span><span class="hl-2">:</span><br/><span class="hl-2">      </span><span class="hl-1">contents</span><span class="hl-2">: </span><span class="hl-3">read</span><br/><span class="hl-2">      </span><span class="hl-1">pull-requests</span><span class="hl-2">: </span><span class="hl-3">write</span><br/><span class="hl-2">    </span><span class="hl-1">steps</span><span class="hl-2">:</span><br/><span class="hl-2">      - </span><span class="hl-1">name</span><span class="hl-2">: </span><span class="hl-3">Review Pull Request</span><br/><span class="hl-2">        </span><span class="hl-1">uses</span><span class="hl-2">: </span><span class="hl-3">Programmer-RD-AI/review-pilot@v1</span><br/><span class="hl-2">        </span><span class="hl-1">with</span><span class="hl-2">:</span><br/><span class="hl-2">          </span><span class="hl-1">token</span><span class="hl-2">: </span><span class="hl-3">${{ secrets.GITHUB_TOKEN }}</span><br/><span class="hl-2">          </span><span class="hl-1">apiKey</span><span class="hl-2">: </span><span class="hl-3">${{ secrets.GEMINI_API_KEY }}</span><br/><span class="hl-2">          </span><span class="hl-1">level</span><span class="hl-2">: </span><span class="hl-3">&#39;MID&#39;</span>
@@ -70,7 +70,7 @@ Database queries must be optimized for PostgreSQL 14.
 <ul>
 <li><strong>Self-Consistency Verification</strong>: Multi-path reasoning with accuracy validation</li>
 <li><strong>Contextual Understanding</strong>: Full file context for understanding, patch-only analysis for comments</li>
-<li><strong>Approval Authority</strong>: Can approve clean PRs for merge (unlike GitHub Copilot)</li>
+<li><strong>Approval Authority</strong>: Can approve clean PRs for merge</li>
 <li><strong>Systematic Reasoning</strong>: No speculation - only issues definitively identified through structured analysis</li>
 </ul>
 <p>review-pilot combines comprehensive coverage with surgical precision, catching issues that matter while avoiding noise.</p>
