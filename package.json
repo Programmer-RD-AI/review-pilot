@@ -1,31 +1,36 @@
 {
   "name": "review-pilot",
-  "version": "1.0.0",
-  "description": "A lightweight, AI-powered PR reviewer, think Copilot’s insights, but leaner and sharper.",
+  "version": "2.1.0",
+  "description": "AI-powered GitHub Action for pull request code reviews using OpenCode.",
   "main": "src/index.ts",
   "scripts": {
-    "build": "npx ncc build src/index.ts -o dist",
+    "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --ext .ts,.tsx",
-    "lint:fix": "eslint . --ext .ts,.tsx --fix",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
+    "test": "tsx --test tests/*.test.ts",
     "docs": "typedoc src/index.ts --out docs --entryPointStrategy expand",
     "prepare": "husky"
   },
-  "keywords": [],
-  "author": "Programmer-RD-AI",
+  "keywords": [
+    "github-actions",
+    "code-review",
+    "opencode",
+    "pull-request"
+  ],
+  "author": "prdai",
   "type": "module",
-  "license": "Apache License",
+  "license": "Apache-2.0",
   "dependencies": {
-    "@actions/core": "^1.11.1",
-    "@actions/github": "^6.0.1",
-    "@google/generative-ai": "^0.24.1",
-    "@huggingface/jinja": "^0.5.1"
+    "@actions/core": "^3.0.1",
+    "@actions/github": "^9.1.1",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@typescript-eslint/eslint-plugin": "^8.40.0",
-    "@typescript-eslint/parser": "^8.40.0",
-    "@vercel/ncc": "^0.38.3",
+    "@eslint/js": "^9.34.0",
+    "@types/node": "^22.15.0",
+    "esbuild": "^0.28.2",
     "eslint": "^9.34.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.4",
@@ -33,6 +38,7 @@
     "jiti": "^2.5.1",
     "prettier": "^3.6.2",
     "typedoc": "^0.28.10",
+    "tsx": "^4.19.4",
     "typescript": "^5.9.2",
     "typescript-eslint": "^8.40.0"
   }

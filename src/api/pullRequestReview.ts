@@ -1,32 +1,57 @@
-import { graphql } from '@octokit/graphql';
-import type { ReviewComment, ReviewEventTypes } from '../types.js';
-import { addPullRequestReviewQuery } from './queries.js';
-/**
- * Creates a new pull request review using GitHub GraphQL API
- * @param token - GitHub authentication token
- * @param prNodeId - GitHub GraphQL node ID of the pull request
- * @param summary - Review summary text
- * @param event - Type of review event (COMMENT or REQUEST_CHANGES)
- * @param comments - Array of review comments to add
- * @returns Promise that resolves when review is created
- */
-const createReview = async (
-  token: string,
-  prNodeId: string,
+import * as core from '@actions/core';
+import type { OctokitClient } from '../data.js';
+import type { CustomContext, ReviewComment, ReviewEventType } from '../types.js';
+
+function isApprovalPermissionError(error: unknown): boolean {
+  const status = (error as { status?: number } | undefined)?.status;
+  const message = (error as { message?: string } | undefined)?.message ?? '';
+  if (status !== 403 && status !== 422) {
+    return false;
+  }
+  return /approve/i.test(message);
+}
+
+export async function createReview(
+  octokitClient: OctokitClient,
+  context: CustomContext,
   summary: string,
-  event: ReviewEventTypes,
-  comments: Array<ReviewComment>,
-) => {
-  await graphql(addPullRequestReviewQuery(), {
-    input: {
-      pullRequestId: prNodeId,
-      body: summary,
-      event: event,
-      comments: comments,
-    },
-    headers: {
-      authorization: `token ${token}`,
-    },
-  });
-};
+  event: ReviewEventType,
+  comments: readonly ReviewComment[],
+): Promise<ReviewEventType> {
+  const formattedComments = comments.map((comment) => ({
+    path: comment.path,
+    line: comment.line,
+    side: 'RIGHT' as const,
+    body: comment.body,
+  }));
+
+  const payload = {
+    owner: context.repoOwner,
+    repo: context.repo,
+    pull_number: context.prNumber,
+    commit_id: context.headSha,
+    body: summary,
+    event,
+    comments: formattedComments,
+  };
+
+  try {
+    await octokitClient.rest.pulls.createReview(payload);
+    return event;
+  } catch (error) {
+    if (event !== 'APPROVE' || !isApprovalPermissionError(error)) {
+      throw error;
+    }
+
+    core.warning(
+      'GitHub rejected APPROVE due to repository or token permissions; submitting review as COMMENT instead.',
+    );
+    await octokitClient.rest.pulls.createReview({
+      ...payload,
+      event: 'COMMENT',
+    });
+    return 'COMMENT';
+  }
+}
+
 export default createReview;

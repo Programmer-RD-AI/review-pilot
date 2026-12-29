@@ -1,69 +1,57 @@
-/**
- * Represents a single review comment on a file
- */
-type ReviewComment = {
-  /** The file path relative to repository root */
+import type { REVIEW_EVENTS, REVIEW_LEVELS } from './constants.js';
+
+export type ReviewLevel = (typeof REVIEW_LEVELS)[number];
+export type ReviewEventType = (typeof REVIEW_EVENTS)[number];
+
+export type ReviewComment = {
   path: string;
-  /** The line position in the diff where the comment applies */
-  position: number;
-  /** The comment text content */
+  line: number;
   body: string;
 };
 
-type ReviewComments = {
+export type ReviewComments = {
   summary: string;
-  event: ReviewEventTypes;
-  comments: Array<ReviewComment>;
+  event: ReviewEventType;
+  comments: ReviewComment[];
 };
 
-type ReviewEventTypes = 'COMMENT' | 'REQUEST_CHANGES';
-
-enum FileStatus {
-  ADDED = 'added',
-  REMOVED = 'removed',
-  MODIFIED = 'modified',
-  RENAMED = 'renamed',
-  COPIED = 'copied',
-  CHANGED = 'changed',
-  UNCHANGED = 'unchanged',
-}
-
-type ReviewLevel = 'LOW' | 'MID' | 'HIGH';
-
-type Config = {
+export type Config = {
   token: string;
   customInstructions: string | undefined;
-  apiKey: string;
+  apiKey: string | undefined;
   model: string;
+  opencodeVersion: string;
   level: ReviewLevel;
   maxChanges: number;
 };
 
-type FileChange = {
+export type FileChange = {
   fileName: string;
-  status: FileStatus;
+  status: string;
   additions: number;
   deletions: number;
   changes: number;
-  diff: string | undefined;
+  annotatedDiff: string;
   context: string;
 };
 
-type CustomContext = {
+export type FileChangesResult = {
+  files: FileChange[];
+  validLinesByFile: Map<string, Set<number>>;
+};
+
+export type CustomContext = {
   prNodeId: string;
+  prTitle: string;
   prDescription: string;
+  headSha: string;
   repoOwner: string;
   repo: string;
   prNumber: number;
 };
 
-export type {
-  ReviewComments,
-  ReviewComment,
-  FileChange,
-  Config,
-  ReviewLevel,
-  CustomContext,
-  ReviewEventTypes,
+export type PRInteractions = {
+  issueComments: Array<{ author: string; body: string }>;
+  reviewComments: Array<{ author: string; path: string; line: number | null; body: string }>;
+  reviews: Array<{ author: string; state: string; body: string }>;
 };
-export { FileStatus };

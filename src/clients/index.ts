@@ -1,7 +1,13 @@
-import { generateResponse, getClient, getModel } from './gemini.js';
+import {
+  extractJsonObject,
+  generateReview,
+  parseOpencodeEvents,
+  resolveOpencodeBinary,
+} from './opencode.js';
 
-export const geminiClient = {
-  getClient,
-  getModel,
-  generateResponse,
+export const opencodeClient = {
+  resolveOpencodeBinary,
+  parseOpencodeEvents,
+  extractJsonObject,
+  generateReview,
 };

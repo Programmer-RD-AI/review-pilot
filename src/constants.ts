@@ -1,4 +1,16 @@
-const SUPPORTED_CUSTOM_INSTRUCTIONS_FILE_TYPES: string[] = [
+export const DEFAULT_MODEL = 'opencode/big-pickle';
+export const DEFAULT_OPENCODE_CLI_VERSION = '2.7.0';
+export const DEFAULT_REVIEW_LEVEL = 'HIGH';
+export const DEFAULT_MAX_CHANGES = 1000;
+export const UNBOUNDED_MAX_CHANGES = -1;
+export const MAX_FILE_CONTEXT_CHARS = 32_000;
+export const OPENCODE_TIMEOUT_MS = 5 * 60 * 1000;
+export const OPENCODE_INSTALL_TIMEOUT_MS = 2 * 60 * 1000;
+
+export const REVIEW_LEVELS = ['LOW', 'MID', 'HIGH'] as const;
+export const REVIEW_EVENTS = ['APPROVE', 'COMMENT', 'REQUEST_CHANGES'] as const;
+
+export const SUPPORTED_CUSTOM_INSTRUCTIONS_FILE_TYPES: readonly string[] = [
   '.txt',
   '.json',
   '.csv',
@@ -24,8 +36,7 @@ const SUPPORTED_CUSTOM_INSTRUCTIONS_FILE_TYPES: string[] = [
   '.log',
 ];
 
-// Directories and file patterns to exclude from code review
-const EXCLUDED_DIRECTORIES = [
+export const EXCLUDED_DIRECTORIES: readonly string[] = [
   'dist',
   'build',
   'out',
@@ -41,10 +52,10 @@ const EXCLUDED_DIRECTORIES = [
   '.nyc_output',
   'public/build',
   'static/build',
-  'assets/build'
+  'assets/build',
 ];
 
-const EXCLUDED_FILE_PATTERNS = [
+export const EXCLUDED_FILE_PATTERNS: readonly string[] = [
   '.min.js',
   '.min.css',
   '.bundle.js',
@@ -60,12 +71,14 @@ const EXCLUDED_FILE_PATTERNS = [
   '.d.ts.map',
   '.js.map',
   '.css.map',
+  '.lock',
+  'package-lock.json',
+  'pnpm-lock.yaml',
+  'yarn.lock',
   '.pyc',
   '.pyo',
   '.class',
   '.jar',
   '.war',
-  '.ear'
+  '.ear',
 ];
-
-export { SUPPORTED_CUSTOM_INSTRUCTIONS_FILE_TYPES, EXCLUDED_DIRECTORIES, EXCLUDED_FILE_PATTERNS };

@@ -1,31 +1,37 @@
 name: 'ReviewPilot Action'
-description: 'AI PR reviewer that beats GitHub Copilot. Chain-of-thought analysis. Security, performance, quality insights.'
-author: 'Programmer-RD-AI'
+description: 'AI pull request reviewer powered by OpenCode with structured line-level feedback.'
+author: 'prdai'
 branding:
   icon: 'eye'
   color: 'blue'
 inputs:
   token:
-    description: 'GitHub token (use secrets.GITHUB_TOKEN)'
+    description: 'GitHub token (use secrets.GITHUB_TOKEN).'
     required: true
   model:
-    description: 'The AI model to use for reviewing pull requests.'
+    description: 'OpenCode model in provider/model format. Defaults to an OpenCode free-tier model.'
     required: false
-    default: 'gemini-2.5-flash'
+    default: 'opencode/big-pickle'
   apiKey:
-    description: 'API key used to authenticate requests to the Gemini API. Required for secure communication and must be kept confidential. Without a valid key, requests will be rejected.'
-    required: true
-  customInstructionUri:
-    description: 'Optional custom instructions to fine-tune the review process. You can provide a string or the path to a .txt file containing specific guidelines or requirements. If a .txt file is provided, its contents will be used to guide the AI reviewer.'
+    description: 'Optional OpenCode Console or Go API key (OPENCODE_API_KEY). Omit to use OpenCode free-tier models.'
     required: false
+    default: ''
+  opencodeVersion:
+    description: 'Version of @opencode/cli to install when opencode is not already on PATH.'
+    required: false
+    default: '2.7.0'
+  customInstructionUri:
+    description: 'Optional custom review instructions: inline text, a local file path, or an HTTP(S) URL.'
+    required: false
+    default: ''
   level:
-    description: 'Review depth: LOW (critical issues only), MID (balanced quality focus), HIGH (comprehensive analysis across security, performance, maintainability).'
+    description: 'Review depth: LOW (critical issues only), MID (balanced quality focus), HIGH (comprehensive analysis).'
     required: false
     default: 'HIGH'
   maxChanges:
-    description: 'The maximum number of changes in a file to be considered for review.'
+    description: 'Maximum line changes per file to include in review (-1 for no limit).'
     required: false
     default: '1000'
 runs:
-  using: 'node20'
+  using: 'node24'
   main: 'dist/index.js'

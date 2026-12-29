@@ -1,5 +1,2 @@
-import { ReviewCommentsSchema } from './reviewerSchema.js';
-
-export const geminiSchemas = {
-  ReviewCommentsSchema,
-};
+export { ReviewCommentSchema, ReviewCommentsSchema } from './reviewerSchema.js';
+export type { ValidatedReviewComments } from './reviewerSchema.js';

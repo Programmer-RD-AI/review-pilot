@@ -1,5 +1,8 @@
-import getPrReviewBasePrompt from './basePrompt.js';
+import { buildPrReviewPrompt } from './basePrompt.js';
 
 export const basePrompts = {
-  getPrReviewBasePrompt,
+  buildPrReviewPrompt,
 };
+
+export { buildPrReviewPrompt };
+export type { ReviewPromptInput } from './basePrompt.js';

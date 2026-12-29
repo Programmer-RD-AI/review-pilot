@@ -1,117 +1,148 @@
-import type { GitHub } from '@actions/github/lib/utils.js';
-import type { Config, CustomContext, FileChange } from './types.js';
-import { FileStatus } from './types.js';
-import { parseQueryParams, shouldExcludeFile } from './utils.js';
 import * as core from '@actions/core';
+import type * as github from '@actions/github';
+import { MAX_FILE_CONTEXT_CHARS, UNBOUNDED_MAX_CHANGES } from './constants.js';
+import { annotatePatch } from './diff.js';
+import type {
+  Config,
+  CustomContext,
+  FileChange,
+  FileChangesResult,
+  PRInteractions,
+} from './types.js';
+import { parseQueryParams, shouldExcludeFile } from './utils.js';
 
-/**
- * Retrieves and processes file changes from a pull request
- * @param octokitClient - Authenticated GitHub API client
- * @param context - GitHub context information for the PR
- * @param config - Configuration object containing review settings
- * @returns Promise resolving to JSON string of file changes
- */
-const getFileChanges = async (
-  octokitClient: InstanceType<typeof GitHub>,
+export type OctokitClient = ReturnType<typeof github.getOctokit>;
+
+async function getFileContent(
+  octokitClient: OctokitClient,
+  context: CustomContext,
+  filePath: string,
+  ref: string,
+): Promise<string> {
+  try {
+    const response = await octokitClient.rest.repos.getContent({
+      owner: context.repoOwner,
+      repo: context.repo,
+      path: filePath,
+      ref,
+      mediaType: {
+        format: 'raw',
+      },
+    });
+    const rawData: unknown = response.data;
+    if (typeof rawData !== 'string') {
+      return '';
+    }
+    if (rawData.length > MAX_FILE_CONTEXT_CHARS) {
+      return `${rawData.slice(0, MAX_FILE_CONTEXT_CHARS)}\n... [truncated]`;
+    }
+    return rawData;
+  } catch (error) {
+    core.warning(`Skipping file context for "${filePath}": ${(error as Error).message}`);
+    return '';
+  }
+}
+
+export async function getFileChanges(
+  octokitClient: OctokitClient,
   context: CustomContext,
   config: Config,
-): Promise<string> => {
-  const files = await octokitClient.rest.pulls.listFiles({
+): Promise<FileChangesResult> {
+  const files = await octokitClient.paginate(octokitClient.rest.pulls.listFiles, {
+    owner: context.repoOwner,
     repo: context.repo,
     pull_number: context.prNumber,
-    owner: context.repoOwner,
+    per_page: 100,
   });
-  const fileChanges: FileChange[] = Array<FileChange>();
-  for (const file of files.data) {
-    // Skip files that exceed the change limit
-    if (file.changes > config.maxChanges) {
+
+  const fileChanges: FileChange[] = [];
+  const validLinesByFile = new Map<string, Set<number>>();
+
+  for (const file of files) {
+    if (config.maxChanges !== UNBOUNDED_MAX_CHANGES && file.changes > config.maxChanges) {
+      core.info(`Skipping oversized file (${file.changes} changes): ${file.filename}`);
       continue;
     }
 
-    // Skip build/generated files
     if (shouldExcludeFile(file.filename)) {
       core.info(`Skipping generated/build file: ${file.filename}`);
       continue;
     }
-    const fileChange: FileChange = {
+
+    if (!file.patch) {
+      core.info(`Skipping file without textual diff: ${file.filename}`);
+      continue;
+    }
+
+    const { annotated, validLines } = annotatePatch(file.patch);
+    if (validLines.size === 0) {
+      continue;
+    }
+
+    const ref = parseQueryParams(file.contents_url)['ref'] ?? context.headSha;
+    const fileContext =
+      file.status === 'removed'
+        ? ''
+        : await getFileContent(octokitClient, context, file.filename, ref);
+
+    validLinesByFile.set(file.filename, validLines);
+    fileChanges.push({
       fileName: file.filename,
-      status: FileStatus[file.status as keyof typeof FileStatus],
+      status: file.status,
       additions: file.additions,
       deletions: file.deletions,
       changes: file.changes,
-      diff: file.patch,
-      context: await getFile(
-        octokitClient,
-        context,
-        file.filename,
-        parseQueryParams(file.contents_url)['ref'] ?? '',
-      ),
-    };
-    fileChanges.push(fileChange);
+      annotatedDiff: annotated,
+      context: fileContext,
+    });
   }
-  return JSON.stringify(fileChanges);
-};
 
-/**
- * Fetches the content of a specific file from a GitHub repository
- * @param octokitClient - Authenticated GitHub API client
- * @param context - GitHub context information
- * @param path - File path relative to repository root
- * @param ref - Git reference (branch/commit) to fetch from
- * @returns Promise resolving to file content as string
- */
-const getFile = async (
-  octokitClient: InstanceType<typeof GitHub>,
+  return {
+    files: fileChanges,
+    validLinesByFile,
+  };
+}
+
+export async function getPRInteractions(
+  octokitClient: OctokitClient,
   context: CustomContext,
-  path: string,
-  ref: string,
-): Promise<string> => {
-  const response = await octokitClient.rest.repos.getContent({
-    owner: context.repoOwner,
-    repo: context.repo,
-    path: path,
-    ref: ref,
-    mediaType: {
-      format: 'raw',
-    },
-  });
+): Promise<PRInteractions> {
+  const [issueComments, reviewComments, reviews] = await Promise.all([
+    octokitClient.paginate(octokitClient.rest.issues.listComments, {
+      owner: context.repoOwner,
+      repo: context.repo,
+      issue_number: context.prNumber,
+      per_page: 100,
+    }),
+    octokitClient.paginate(octokitClient.rest.pulls.listReviewComments, {
+      owner: context.repoOwner,
+      repo: context.repo,
+      pull_number: context.prNumber,
+      per_page: 100,
+    }),
+    octokitClient.paginate(octokitClient.rest.pulls.listReviews, {
+      owner: context.repoOwner,
+      repo: context.repo,
+      pull_number: context.prNumber,
+      per_page: 100,
+    }),
+  ]);
 
-  if (typeof response.data === 'string') {
-    return response.data;
-  }
-  return '';
-};
-
-/**
- * Retrieves all existing PR interactions (comments, review comments, and reviews)
- * @param octokitClient - Authenticated GitHub API client
- * @param context - GitHub context information for the PR
- * @returns Promise resolving to array of JSON strings containing PR interactions
- */
-const getPRInteractions = async (
-  octokitClient: InstanceType<typeof GitHub>,
-  context: CustomContext,
-): Promise<Array<string>> => {
-  const existingCommentsData = await octokitClient.rest.issues.listComments({
-    owner: context.repoOwner,
-    repo: context.repo,
-    issue_number: context.prNumber,
-  });
-  const existingReviewCommentsData = await octokitClient.rest.pulls.listReviewComments({
-    owner: context.repoOwner,
-    repo: context.repo,
-    pull_number: context.prNumber,
-  });
-  const existingReviewData = await octokitClient.rest.pulls.listReviews({
-    owner: context.repoOwner,
-    repo: context.repo,
-    pull_number: context.prNumber,
-  });
-  return [
-    JSON.stringify(existingCommentsData),
-    JSON.stringify(existingReviewCommentsData),
-    JSON.stringify(existingReviewData),
-  ];
-};
-
-export { getFileChanges, getPRInteractions };
+  return {
+    issueComments: issueComments.map((c) => ({
+      author: c.user?.login ?? 'unknown',
+      body: c.body ?? '',
+    })),
+    reviewComments: reviewComments.map((c) => ({
+      author: c.user?.login ?? 'unknown',
+      path: c.path,
+      line: c.line ?? c.original_line ?? null,
+      body: c.body,
+    })),
+    reviews: reviews.map((r) => ({
+      author: r.user?.login ?? 'unknown',
+      state: r.state,
+      body: r.body,
+    })),
+  };
+}
