@@ -1,49 +1,13 @@
 # review-pilot
 
-![review-pilot](https://socialify.git.ci/Programmer-RD-AI/review-pilot/image?description=1&descriptionEditable=A%20legendary%20AI%20code%20reviewer%20that%20catches%20production%20disasters%20before%20they%20happen&font=Source%20Code%20Pro&name=1&owner=1&theme=Auto)
+`review-pilot` is a GitHub Action that reviews pull requests using [OpenCode](https://opencode.ai) and posts structured line-level feedback on the diff. It defaults to OpenCode's free-tier models with no API key required, and also accepts OpenCode Console, OpenCode Go, or bring-your-own-provider keys.
 
-<div align="center">
+## Quick start
 
-![](https://img.shields.io/github/license/Programmer-RD-AI/review-pilot.svg?style=for-the-badge&color=blue)
-![](https://img.shields.io/github/forks/Programmer-RD-AI/review-pilot.svg?style=for-the-badge)
-![](https://img.shields.io/github/stars/Programmer-RD-AI/review-pilot.svg?style=for-the-badge)
-![](https://img.shields.io/github/watchers/Programmer-RD-AI/review-pilot.svg?style=for-the-badge)
-![](https://img.shields.io/github/issues/Programmer-RD-AI/review-pilot.svg?style=for-the-badge)
-![](https://img.shields.io/github/languages/code-size/Programmer-RD-AI/review-pilot?style=for-the-badge)
-
-## Frameworks/Technologies
-
-![](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
-![](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=github-actions&logoColor=white)
-
-</div>
-
----
-
-## About The Project
-
-`review-pilot` is a comprehensive AI-powered GitHub Action that surpasses GitHub Copilot's review capabilities. Using advanced chain-of-thought reasoning, it systematically analyzes pull requests across security, performance, maintainability, and correctness dimensions like a battle-tested principal engineer.
-
-**Why review-pilot beats GitHub Copilot?**
-
-- **Can Actually Approve PRs**: Unlike Copilot, review-pilot can approve clean code for merge
-- **Systematic Analysis**: Uses 5-step chain-of-thought reasoning for comprehensive coverage
-- **Multi-dimensional Review**: Security, performance, correctness, maintainability, and best practices
-- **Self-consistency Checks**: Built-in verification to prevent incorrect feedback
-- **Production-focused**: Issues that actually matter, not just style preferences
-- **Advanced Prompting**: Leverages cutting-edge LLM reasoning techniques
-
-Powered by Google's Gemini 2.5 Flash with 80% more comprehensive analysis than standard tools, review-pilot combines the wisdom of a principal engineer with systematic AI reasoning.
-
----
-
-## Installation
-
-Add review-pilot to your GitHub workflow:
+Add a workflow file such as `.github/workflows/review.yml`:
 
 ```yaml
-# .github/workflows/review.yml
-name: AI Code Review
+name: PR Review
 on:
   pull_request:
     types: [opened, synchronize]
@@ -55,147 +19,91 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - name: Review Pull Request
-        uses: Programmer-RD-AI/review-pilot@v1
+      - uses: actions/checkout@v4
+      - name: Run review-pilot
+        uses: prdai/review-pilot@v2
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          apiKey: ${{ secrets.GEMINI_API_KEY }}
           level: 'MID'
 ```
 
-### Get Your Gemini API Key
-
-1. Go to [Google AI Studio](https://aistudio.google.com/app/apikey)
-2. Create a new API key
-3. Add it to your repository secrets as `GEMINI_API_KEY`
-
----
+By default, `review-pilot` uses `opencode/big-pickle` through the OpenCode CLI (`@opencode/cli`) without requiring an API key.
 
 ## Configuration
 
+| Input | Required | Default | Description |
+| --- | --- | --- | --- |
+| `token` | Yes | - | GitHub token (`secrets.GITHUB_TOKEN`) with `contents: read` and `pull-requests: write`. |
+| `model` | No | `opencode/big-pickle` | Model in OpenCode `provider/model` format. |
+| `apiKey` | No | `''` | Optional OpenCode Console or Go API key (`OPENCODE_API_KEY`). Omit to use OpenCode free-tier models. |
+| `opencodeVersion` | No | `2.7.0` | Version of `@opencode/cli` to install when `opencode` is not already on `PATH`. |
+| `level` | No | `HIGH` | Review depth: `LOW`, `MID`, or `HIGH`. |
+| `maxChanges` | No | `1000` | Skip files with more than this many changed lines. Set `-1` for no limit. |
+| `customInstructionUri` | No | `''` | Extra review rules: inline text, a checked-out file path, or an `http(s)` URL. |
+
+### Models and authentication
+
+OpenCode's free-tier chat models require running through OpenCode itself rather than calling the inference HTTP API directly. `review-pilot` invokes `opencode run --standalone --archived --format json` with all agent tools disabled (`permission: { "*": "deny" }`) so untrusted PR diffs cannot run shell commands or modify runner state.
+
+- **Free tier (no key):** Leave `apiKey` unset and choose a free model such as `opencode/big-pickle`, `opencode/deepseek-v4.1-flash-free`, or `opencode/nemotron-3.5-lightning-free`.
+- **OpenCode Console or Go:** Pass `apiKey: ${{ secrets.OPENCODE_API_KEY }}` (or set `OPENCODE_API_KEY` in `env`) for higher rate limits and Console/Go models.
+- **Other providers (BYOK):** Set the provider's environment variable (for example `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `OPENROUTER_API_KEY`) in the step `env:` and set `model` to `<provider>/<model>`.
+
 ```yaml
-- name: Review Pull Request
-  uses: Programmer-RD-AI/review-pilot@v1
+- name: Run review-pilot
+  uses: prdai/review-pilot@v2
   with:
-    token: ${{ secrets.GITHUB_TOKEN }} # Required: GitHub token
-    apiKey: ${{ secrets.GEMINI_API_KEY }} # Required: Gemini API key
-    model: 'gemini-2.5-flash-lite' # Optional: AI model
-    level: 'MID' # Optional: Review strictness
-    maxChanges: '1000' # Optional: Max changes per file
-    customInstructionUri: './review-guide.txt' # Optional: Custom instructions
+    token: ${{ secrets.GITHUB_TOKEN }}
+    apiKey: ${{ secrets.OPENCODE_API_KEY }}
+    model: 'opencode/deepseek-v4.1-flash-free'
+    level: 'HIGH'
+    maxChanges: '1000'
+    customInstructionUri: './review-guide.txt'
 ```
 
-### Review Analysis Levels
+### Review levels
 
-- **LOW**: Critical-only mode (production failures, security breaches, data corruption)
-- **MID**: Balanced quality mode (critical issues + significant correctness/maintainability problems)  
-- **HIGH**: Comprehensive mode (security, performance, maintainability, correctness, best practices) - **Recommended**
+- `LOW`: Critical issues only (security vulnerabilities, guaranteed crashes, data loss, broken core logic; capped at 5 inline comments).
+- `MID`: Critical issues plus logic bugs, missing error handling, and clear performance regressions.
+- `HIGH`: Comprehensive review covering security, correctness, performance, resource leaks, maintainability, and missing test coverage.
 
-### Custom Instructions
+### Custom instructions
 
-Provide domain-specific context to improve reviews:
+Pass inline text, a local repository file (requires `actions/checkout` before the action), or an `http(s)` URL with a supported text extension:
 
 ```txt
-# review-guide.txt
-This is a fintech application handling payment processing.
-Security is paramount - flag any potential data leaks.
-Performance matters - we handle 10k+ transactions per minute.
-Database queries must be optimized for PostgreSQL 14.
+This service handles payment webhooks on PostgreSQL 16.
+Flag any unauthenticated endpoints, unparameterized SQL, or missing idempotency checks.
 ```
 
----
+## How it works
 
-## Example Review Output
+1. Fetches all changed PR files (paginated), skips excluded build/lock files and files over `maxChanges`, and annotates each diff hunk with exact 1-based new-file line numbers (`L<n> | + ...`).
+2. Loads existing PR reviews and comments so repeated feedback is avoided.
+3. Sends the prompt to `opencode run` with all tools denied and validates the JSON response with Zod.
+4. Drops any comment whose path or line is outside the reviewed diff, then submits the review via GitHub's REST `pulls.createReview` API pinned to the PR head commit.
+5. If the model returns `APPROVE` on a repository where GitHub Actions is not allowed to approve PRs, the action falls back to `COMMENT` and logs a warning.
 
-review-pilot provides surgical, insightful feedback:
+## Limitations and prerequisites
 
-````
-💬 **Review Summary**
-Solid payment processing changes, but found a critical race condition in transaction handling.
+- **Free-tier rate limits:** Unauthenticated OpenCode free-tier requests are subject to dynamic rate limits and may return `429 FreeUsageLimitError` on shared GitHub Actions runner IPs. Supply `OPENCODE_API_KEY` or another provider key if you hit free-tier limits.
+- **Pull request approvals:** Submitting `APPROVE` reviews with `GITHUB_TOKEN` requires enabling "Allow GitHub Actions to create and approve pull requests" in repository Actions settings. Otherwise `review-pilot` falls back to `COMMENT`.
+- **Runtime:** Runs on GitHub Actions `node24`.
 
-🔴 **Critical Issue - Transaction Handler**
-```typescript
-// src/payment/processor.ts:45
-This shared transaction counter isn't thread-safe. Under concurrent load,
-you'll get race conditions and lost updates. Two requests could read the
-same value and both increment from there, leading to duplicate transaction IDs.
+## Development
 
-Consider using atomic operations or database-generated IDs instead.
-````
-
-🟡 **Performance Concern - Database Query**
-```typescript
-// src/user/service.ts:23
-This query in the loop is going to murder your database performance.
-You're doing one query per user instead of batching them. With 10k users,
-that's 10k queries instead of 1.
+```bash
+npm install
+npm run typecheck
+npm run lint
+npm test
+npm run build
 ```
-
----
-
-## How It Works
-
-**5-Step Chain-of-Thought Analysis:**
-
-1. **File Structure Analysis**: Maps changes across files and identifies programming contexts
-2. **Security & Vulnerability Scan**: Systematic check for auth bypasses, injection, secrets, crypto issues
-3. **Correctness & Logic Analysis**: Logic errors, null pointers, resource leaks, exception handling
-4. **Performance & Efficiency Review**: Algorithmic complexity, database optimization, memory efficiency
-5. **Maintainability & Best Practices**: Code quality, patterns, documentation, consistency
-
-**Advanced Capabilities:**
-- **Self-Consistency Verification**: Multi-path reasoning with accuracy validation
-- **Contextual Understanding**: Full file context for understanding, patch-only analysis for comments
-- **Approval Authority**: Can approve clean PRs for merge (unlike GitHub Copilot)
-- **Systematic Reasoning**: No speculation - only issues definitively identified through structured analysis
-
-review-pilot combines comprehensive coverage with surgical precision, catching issues that matter while avoiding noise.
-
----
-
-## Requirements
-
-- **GitHub Actions**: Repository with Actions enabled
-- **Gemini API Key**: Free tier available with generous limits
-- **Node.js**: v20+ (handled automatically in Actions)
-
----
-
-## Language Support
-
-review-pilot provides deep analysis for:
-
-- **JavaScript/TypeScript**: React patterns, async/await, memory leaks
-- **Python**: Context managers, GIL issues, type safety
-- **Java**: Concurrency, collections, performance
-- **Go**: Goroutines, channels, interface satisfaction
-- **And more**: Adapts to any language in your codebase
-
----
 
 ## Contributing
 
-Contributions are welcome! This project follows the "make it better" philosophy.
-
-Please see our `CONTRIBUTING.md` for details on how to contribute.
-
----
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## License
 
-This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
-
-### Key Permissions
-- Commercial use, modification, distribution, and private use
-- Patent grant from contributors
-- No warranty or liability
-
----
-
-## Code of Conduct
-
-This project is governed by our `CODE_OF_CONDUCT.md`. By participating, you agree to uphold professional standards and treat all contributors with respect.
-
----
-
-**Built with battle-tested engineering wisdom. Deploy with confidence.**
+Apache-2.0. See [LICENSE](LICENSE).
