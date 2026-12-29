@@ -1,5 +1,5 @@
 name: 'ReviewPilot Action'
-description: 'AI PR reviewer that beats GitHub Copilot. Chain-of-thought analysis. Security, performance, quality insights.'
+description: 'AI pull request reviewer powered by Google Gemini. Checks security, performance, and code quality.'
 author: 'Programmer-RD-AI'
 branding:
   icon: 'eye'
